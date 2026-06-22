@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}忘记密码重置 – HackLabs{% endblock %}
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto">
+  {% include '_lab_header.html' %}
+
+  <div class="hl-card mb-4">
+    <div class="lang-content" data-lang="es">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        存在用户枚举、弱令牌验证及账户接管漏洞的密码重置流程。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单：短验证码及可枚举用户的响应。
+        {% elif difficulty == 'medium' %}中等：可在不同账户间重复使用的全局令牌。
+        {% else %}困难：令牌前缀验证（部分暴力破解）。{% endif %}
+      </p>
+    </div>
+    <div class="lang-content" data-lang="en" style="display:none">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        存在用户枚举、弱令牌验证及账户接管漏洞的密码重置流程。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单：短验证码及可枚举用户的响应。
+        {% elif difficulty == 'medium' %}中等：可在不同账户间重复使用的全局令牌。
+        {% else %}困难：令牌前缀验证（部分暴力破解）。{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if message %}
+  <div class="alert-success mb-4 font-mono text-xs">{{ message }}</div>
+  {% endif %}
+  {% if error %}
+  <div class="alert-error mb-4 font-mono text-xs">{{ error }}</div>
+  {% endif %}
+
+  {% if not phase_confirm %}
+  <div class="hl-card mb-4">
+    <h2 class="text-sm font-semibold mb-3" style="color:var(--hl-primary)">
+      <span class="lang-content" data-lang="es">1) 请求重置</span>
+      <span class="lang-content" data-lang="en" style="display:none">1) 请求重置</span>
+    </h2>
+    <form method="POST" action="/forgot-recovery" class="space-y-3">
+      <input type="hidden" name="action" value="request" />
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">
+          <span class="lang-content" data-lang="es">用户名或邮箱</span>
+          <span class="lang-content" data-lang="en" style="display:none">用户名或邮箱</span>
+        </label>
+        <input type="text" name="identifier" class="hl-input" placeholder="admin / admin@hacklabs.local" />
+      </div>
+      <button type="submit" class="btn-primary">
+        <span class="lang-content" data-lang="es">请求重置</span>
+        <span class="lang-content" data-lang="en" style="display:none">请求重置</span>
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if phase_confirm %}
+  <div class="hl-card mb-4">
+    <h2 class="text-sm font-semibold mb-3" style="color:var(--hl-primary)">
+      <span class="lang-content" data-lang="es">2) 确认新密码</span>
+      <span class="lang-content" data-lang="en" style="display:none">2) 确认新密码</span>
+    </h2>
+    <form method="POST" action="/forgot-recovery" class="space-y-3">
+      <input type="hidden" name="action" value="reset" />
+      <input type="hidden" name="phase_user" value="{{ phase_user }}" />
+      <div>
+        <label class="block text-xs text-gray-500 mb-1" data-i18n="lbl_username">用户名</label>
+        <input type="text" name="username" value="{{ phase_user }}" class="hl-input" placeholder="admin" readonly />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">
+          <span class="lang-content" data-lang="es">新密码</span>
+          <span class="lang-content" data-lang="en" style="display:none">新密码</span>
+        </label>
+        <input type="text" name="new_password" class="hl-input" placeholder="newPassword123" />
+      </div>
+      <button type="submit" class="btn-primary">
+        <span class="lang-content" data-lang="es">更新密码</span>
+        <span class="lang-content" data-lang="en" style="display:none">更新密码</span>
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if flag %}
+  <div class="hl-card mb-4" style="border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)">
+    <div class="text-xs font-semibold text-green-400 mb-1">旗帜</div>
+    <code class="text-sm font-mono text-green-400">{{ flag }}</code>
+  </div>
+  {% endif %}
+</div>
+
+<div id="resolution-data" class="hidden">
+  <div class="lang-content" data-lang="es">
+    <h3>简单</h3>
+    <ol>
+      <li>第一阶段：测试用户枚举（不存在的用户会显示明确错误）。</li>
+      <li>使用真实用户，例如 <code>admin</code>，以解锁第二阶段。</li>
+      <li>在无需 OTP/二次令牌的情况下修改密码并接管账户。</li>
+      <li>成功完成第二阶段后，旗帜会出现。</li>
+    </ol>
+
+    <h3>中等</h3>
+    <ol>
+      <li>使用另一个有效账户（如 <code>alice</code>）重复流程，以确认缺少验证因素。</li>
+      <li>观察后端不需要邮箱链接或时效性质询即可确认重置。</li>
+      <li>返回 <code>admin</code> 账户，使用新密码完成最终接管。</li>
+    </ol>
+
+    <h3>困难</h3>
+    <ol>
+      <li>在实际加固中，您可能期望签名的重置链接/OTP + 过期机制；此实验仍然缺乏强验证。</li>
+      <li>利用相同的逻辑缺陷：已知有效用户名 + 在第二阶段直接设置密码。</li>
+      <li>使用目标用户的新凭据尝试登录，确认接管成功。</li>
+    </ol>
+
+    <h3>缓解措施</h3>
+    <pre># 要求一次性令牌/OTP 来确认重置
+# 使用统一响应防止用户枚举
+# 将重置流程绑定到已验证的渠道（邮箱/短信）
+# 令牌快速过期并在首次使用后失效</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Intruder</span> <span class="tools-badge">curl</span> <span class="tools-badge">浏览器</span></div>
+  </div>
+
+  <div class="lang-content" data-lang="en" style="display:none">
+    <h3>简单</h3>
+    <ol>
+      <li>第一阶段：测试用户枚举（不存在的用户会显示明确错误）。</li>
+      <li>使用真实用户，例如 <code>admin</code>，以解锁第二阶段。</li>
+      <li>在无需 OTP/二次令牌的情况下修改密码并接管账户。</li>
+      <li>成功完成第二阶段后，旗帜会出现。</li>
+    </ol>
+
+    <h3>中等</h3>
+    <ol>
+      <li>使用另一个有效账户（如 <code>alice</code>）重复流程，以确认缺少验证因素。</li>
+      <li>观察后端不需要邮箱链接或时效性质询即可确认重置。</li>
+      <li>返回 <code>admin</code> 账户，使用新密码完成最终接管。</li>
+    </ol>
+
+    <h3>困难</h3>
+    <ol>
+      <li>在实际加固中，您可能期望签名的重置链接/OTP + 过期机制；此实验仍然缺乏强验证。</li>
+      <li>利用相同的逻辑缺陷：已知有效用户名 + 在第二阶段直接设置密码。</li>
+      <li>使用目标用户的新凭据尝试登录，确认接管成功。</li>
+    </ol>
+
+    <h3>缓解措施</h3>
+    <pre># 要求一次性令牌/OTP 来确认重置
+# 使用统一响应防止用户枚举
+# 将重置流程绑定到已验证的渠道（邮箱/短信）
+# 令牌快速过期并在首次使用后失效</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Intruder</span> <span class="tools-badge">curl</span> <span class="tools-badge">浏览器</span></div>
+  </div>
+</div>
+{% endblock %}

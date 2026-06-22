@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}HTML 注入 – HackLabs{% endblock %}
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto">
+  {% include '_lab_header.html' %}
+
+  <div class="hl-card mb-4">
+    <div class="lang-content" data-lang="es">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        此实验在三个攻击面上模拟 HTML 注入：<code>GET</code>、<code>POST</code> 和内部博客的 <code>存储型</code>。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单：无过滤。
+        {% elif difficulty == 'medium' %}中等：阻止 <code>&lt;script&gt;</code> 和 <code>on*=</code>，但仍会渲染 HTML。
+        {% else %}困难：渲染前对 HTML 进行完全转义。{% endif %}
+      </p>
+    </div>
+    <div class="lang-content" data-lang="en" style="display:none">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        此实验在三个攻击面上模拟 HTML 注入：<code>GET</code>、<code>POST</code> 和内部博客的 <code>存储型</code>。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单：无过滤。
+        {% elif difficulty == 'medium' %}中等：阻止 <code>&lt;script&gt;</code> 和 <code>on*=</code>，但仍会渲染 HTML。
+        {% else %}困难：渲染前对 HTML 进行完全转义。{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex gap-1 mb-5 bg-gray-100 dark:bg-dark-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 w-fit">
+    <a href="/html-injection/get"
+       class="px-4 py-1.5 rounded text-sm font-medium transition {% if tab == 'get' %}text-dark-900 font-bold{% else %}text-gray-500 hover:text-gray-800 dark:hover:text-gray-200{% endif %}"
+       {% if tab == 'get' %}style="background:var(--hl-primary)"{% endif %}>
+      <span data-i18n="htmlinj_tab_get">GET 反射型</span>
+    </a>
+    <a href="/html-injection/post"
+       class="px-4 py-1.5 rounded text-sm font-medium transition {% if tab == 'post' %}text-dark-900 font-bold{% else %}text-gray-500 hover:text-gray-800 dark:hover:text-gray-200{% endif %}"
+       {% if tab == 'post' %}style="background:var(--hl-primary)"{% endif %}>
+      <span data-i18n="htmlinj_tab_post">POST 渲染</span>
+    </a>
+    <a href="/html-injection/stored"
+       class="px-4 py-1.5 rounded text-sm font-medium transition {% if tab == 'stored' %}text-dark-900 font-bold{% else %}text-gray-500 hover:text-gray-800 dark:hover:text-gray-200{% endif %}"
+       {% if tab == 'stored' %}style="background:var(--hl-primary)"{% endif %}>
+      <span data-i18n="htmlinj_tab_stored">存储型博客</span>
+    </a>
+  </div>
+
+  {% if flag %}
+  <div class="hl-card mb-4" style="border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)">
+    <div class="text-xs font-semibold text-green-400 mb-1">旗帜</div>
+    <code class="text-sm font-mono text-green-400">{{ flag }}</code>
+  </div>
+  {% endif %}
+
+  {% if tab == 'get' %}
+  <div class="hl-card mb-4">
+    <form method="GET" action="/html-injection/get" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">载荷 (GET)</label>
+        <input type="text" name="payload" value="{{ payload }}" class="hl-input font-mono" placeholder='&lt;h2 style="color:#ef4444"&gt;注入&lt;/h2&gt;' />
+      </div>
+      <button type="submit" class="btn-primary" data-i18n="btn_search">搜索</button>
+    </form>
+
+    {% if payload %}
+    <div class="mt-4">
+      <div class="text-xs text-gray-400 mb-1">渲染输出</div>
+      <div class="hl-code">{{ rendered | safe }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if tab == 'post' %}
+  <div class="hl-card mb-4">
+    <form method="POST" action="/html-injection/post" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">载荷 (POST)</label>
+        <textarea name="payload" rows="4" class="hl-input font-mono" placeholder='&lt;div class="p-3" style="background:#1f2937"&gt;POST 注入&lt;/div&gt;'>{{ payload }}</textarea>
+      </div>
+      <button type="submit" class="btn-primary">渲染 POST</button>
+    </form>
+
+    {% if payload %}
+    <div class="mt-4">
+      <div class="text-xs text-gray-400 mb-1">渲染输出</div>
+      <div class="hl-code">{{ rendered | safe }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if tab == 'stored' %}
+  <div class="hl-card mb-4">
+    <form method="POST" action="/html-injection/stored" class="space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">作者</label>
+          <input type="text" name="author" class="hl-input" placeholder="guest" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">标题</label>
+          <input type="text" name="title" class="hl-input" placeholder="文章标题" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">正文</label>
+        <textarea name="body" rows="4" class="hl-input font-mono" placeholder='&lt;img src=x onerror=alert(1)&gt;'></textarea>
+      </div>
+      <button type="submit" class="btn-primary" data-i18n="btn_post_comment">发布评论</button>
+    </form>
+  </div>
+
+  <div class="space-y-3">
+    {% for p in posts %}
+    <article class="hl-card">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-semibold" style="color:var(--hl-primary)">{{ p.title }}</h3>
+        <span class="text-[11px] text-gray-500">{{ p.created }}</span>
+      </div>
+      <div class="text-xs text-gray-500 mb-2">作者：{{ p.author }}</div>
+      <div class="text-sm text-gray-700 dark:text-gray-300">{{ p.body | safe }}</div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div id="resolution-data" class="hidden">
+  <div class="lang-content" data-lang="es">
+    <h3>目标</h3>
+    <p>观察 HTML 注入在三个攻击面（<code>GET</code>、<code>POST</code> 和 <code>存储型</code>）上的影响变化。</p>
+
+    <h3>简单</h3>
+    <ol>
+      <li>无过滤：HTML 原样渲染。</li>
+      <li>在 GET 中尝试：
+        <pre>/html-injection/get?payload=&lt;h1 style="color:#ef4444"&gt;PWNED&lt;/h1&gt;</pre></li>
+      <li>在 POST 中尝试：
+        <pre>&lt;div style="padding:8px;border:1px solid red"&gt;通过 POST 注入&lt;/div&gt;</pre></li>
+      <li>在存储型博客中测试持久化：
+        <pre>&lt;marquee&gt;存储型 HTML 注入&lt;/marquee&gt;</pre></li>
+    </ol>
+
+    <h3>中等</h3>
+    <ol>
+      <li>阻止 <code>&lt;script&gt;</code> 和 <code>on*=</code> 属性，但仍渲染许多 HTML 标签。</li>
+      <li>样式载荷仍然有效：
+        <pre>&lt;span style="color:#22c55e;font-weight:bold"&gt;中等绕过（布局注入）&lt;/span&gt;</pre></li>
+      <li>确认 <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> 被中性化，但视觉注入依然存在。</li>
+    </ol>
+
+    <h3>困难</h3>
+    <ol>
+      <li>渲染前完全转义输入。</li>
+      <li>任何 HTML 载荷都会显示为纯文本。</li>
+      <li>在简单/中等/困难之间比较同一载荷，以观察防御的演进。</li>
+    </ol>
+
+    <h3>真实缓解措施</h3>
+    <pre>from markupsafe import escape
+safe_output = escape(user_input)
+# 切勿对不可信的用户输入使用 |safe</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Suite</span> <span class="tools-badge">浏览器</span> <span class="tools-badge">curl</span></div>
+  </div>
+
+  <div class="lang-content" data-lang="en" style="display:none">
+    <h3>目标</h3>
+    <p>观察 HTML 注入在三个攻击面（<code>GET</code>、<code>POST</code> 和 <code>存储型</code>）上的影响变化。</p>
+
+    <h3>简单</h3>
+    <ol>
+      <li>无过滤：HTML 原样渲染。</li>
+      <li>在 GET 中尝试：
+        <pre>/html-injection/get?payload=&lt;h1 style="color:#ef4444"&gt;PWNED&lt;/h1&gt;</pre></li>
+      <li>在 POST 中尝试：
+        <pre>&lt;div style="padding:8px;border:1px solid red"&gt;通过 POST 注入&lt;/div&gt;</pre></li>
+      <li>在存储型博客中测试持久化：
+        <pre>&lt;marquee&gt;存储型 HTML 注入&lt;/marquee&gt;</pre></li>
+    </ol>
+
+    <h3>中等</h3>
+    <ol>
+      <li>阻止 <code>&lt;script&gt;</code> 和 <code>on*=</code> 属性，但仍渲染许多 HTML 标签。</li>
+      <li>样式载荷仍然有效：
+        <pre>&lt;span style="color:#22c55e;font-weight:bold"&gt;中等绕过（布局注入）&lt;/span&gt;</pre></li>
+      <li>确认 <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> 被中性化，但视觉注入依然存在。</li>
+    </ol>
+
+    <h3>困难</h3>
+    <ol>
+      <li>渲染前完全转义输入。</li>
+      <li>任何 HTML 载荷都会显示为纯文本。</li>
+      <li>在简单/中等/困难之间比较同一载荷，以观察防御的演进。</li>
+    </ol>
+
+    <h3>真实缓解措施</h3>
+    <pre>from markupsafe import escape
+safe_output = escape(user_input)
+# 切勿对不可信的用户输入使用 |safe</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Suite</span> <span class="tools-badge">浏览器</span> <span class="tools-badge">curl</span></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}最终 Boss - HackLabs{% endblock %}
+
+{% block content %}
+<div class="p-6 lg:p-8 max-w-4xl mx-auto">
+  <div class="hl-card" style="border-color:rgba(244,63,94,.45);background:radial-gradient(circle at top right, rgba(244,63,94,.12), rgba(8,9,20,.95) 50%)">
+    <div class="text-xs uppercase tracking-widest mb-2" style="color:#fb7185">秘密终局实验</div>
+    <h1 class="text-2xl font-black text-white mb-3">最终 Boss：最后的 Root</h1>
+    <p class="text-sm text-gray-300 mb-4">
+      你已经通过完成 HackLabs 的 100% 内容解锁了这个秘密实验。此场景结合了信息收集、漏洞链利用以及在时间限制下的最终提权。
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
+      <div class="reward-card">
+        <div class="reward-card-title">目标</div>
+        <div class="text-sm text-gray-300 mt-2">从 root 系统中获取最终旗帜。</div>
+      </div>
+      <div class="reward-card">
+        <div class="reward-card-title">规则</div>
+        <ul class="text-sm text-gray-300 mt-2 space-y-1">
+          <li>- 不要手动重启服务。</li>
+          <li>- 至少串联两种攻击向量。</li>
+          <li>- 记录获取的每一份证据。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="text-xs text-gray-500">提示：在 Hard 和 Nightmare 难度之间切换，练习同一目标的渐进式版本。</div>
+  </div>
+</div>
+
+<div id="resolution-data" class="hidden">
+  <div class="lang-content" data-lang="es">
+    <h3>最终 Boss 目标</h3>
+    <p>这个最终实验模拟了一个真实的攻击链场景：侦察、初始立足点、横向移动和 root 提权，以获取最终旗帜。</p>
+
+    <h3>建议的利用链</h3>
+    <ol>
+      <li>侦察技术栈和暴露的内部服务。</li>
+      <li>识别初始攻击向量（注入、SSRF 或凭据重用）。</li>
+      <li>获得有限的代码执行权限并稳定 shell。</li>
+      <li>通过本地错误配置提升权限。</li>
+      <li>达到 root 上下文并提取最终旗帜。</li>
+    </ol>
+
+    <h3>实践流程（示例）</h3>
+    <pre><code class="language-bash"># 1) 基础信息收集
+id
+uname -a
+sudo -l
+find / -perm -4000 -type f 2&gt;/dev/null
+
+# 2) 稳定 TTY
+python3 -c 'import pty; pty.spawn("/bin/bash")'
+export TERM=xterm
+
+# 3) 搜索凭据和敏感路径
+grep -R "password\|token\|secret" /home /opt /etc 2&gt;/dev/null | head
+
+# 4) 提权（根据发现的向量）
+# 常见路径：存在漏洞的 SUID 二进制文件或弱 sudo 策略
+
+# 5) 最终旗帜
+cat /root/final_boss/final_flag.txt</code></pre>
+
+    <h3>缓解措施</h3>
+    <ul>
+      <li>对服务和用户账户应用最小权限原则。</li>
+      <li>移除不必要的 SUID 二进制文件并审计 sudo 规则。</li>
+      <li>轮换凭据并妥善隔离机密信息。</li>
+      <li>加固容器/主机并监控异常命令执行。</li>
+    </ul>
+  </div>
+
+  <div class="lang-content" data-lang="en" style="display:none">
+    <h3>最终 Boss 目标</h3>
+    <p>这个最终实验模拟了一个真实的攻击链场景：侦察、初始立足点、横向移动和 root 提权，以获取最终旗帜。</p>
+
+    <h3>建议的利用链</h3>
+    <ol>
+      <li>侦察技术栈和暴露的内部服务。</li>
+      <li>识别初始攻击向量（注入、SSRF 或凭据重用）。</li>
+      <li>获得有限的代码执行权限并稳定 shell。</li>
+      <li>通过本地错误配置提升权限。</li>
+      <li>达到 root 上下文并提取最终旗帜。</li>
+    </ol>
+
+    <h3>实践流程（示例）</h3>
+    <pre><code class="language-bash"># 1) 基础信息收集
+id
+uname -a
+sudo -l
+find / -perm -4000 -type f 2&gt;/dev/null
+
+# 2) 稳定 TTY
+python3 -c 'import pty; pty.spawn("/bin/bash")'
+export TERM=xterm
+
+# 3) 搜索凭据和敏感路径
+grep -R "password\|token\|secret" /home /opt /etc 2&gt;/dev/null | head
+
+# 4) 提权（根据发现的向量）
+# 常见路径：存在漏洞的 SUID 二进制文件或弱 sudo 策略
+
+# 5) 最终旗帜
+cat /root/final_boss/final_flag.txt</code></pre>
+
+    <h3>缓解措施</h3>
+    <ul>
+      <li>对服务和用户账户应用最小权限原则。</li>
+      <li>移除不必要的 SUID 二进制文件并审计 sudo 规则。</li>
+      <li>轮换凭据并妥善隔离机密信息。</li>
+      <li>加固容器/主机并监控异常命令执行。</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

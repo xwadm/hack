@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}过时组件 – HackLabs{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto">
+  {% include '_lab_header.html' %}
+
+  <div class="hl-card mb-4">
+    <div class="flex gap-3 items-end mb-4">
+      <div class="flex-1">
+        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium" data-i18n="out_label">搜索</label>
+        <input type="text" id="search-input" value="{{ query }}" placeholder="搜索产品..."
+               class="hl-input font-mono" data-i18n-placeholder="out_ph" />
+      </div>
+      <button id="search-btn" class="btn-primary flex-shrink-0" data-i18n="btn_search">搜索</button>
+    </div>
+    <div id="search-result" class="hl-code text-sm text-gray-500 dark:text-gray-500 min-h-10">
+      {% if query %}<span data-i18n="out_searching">搜索：</span> {{ query }}{% else %}<span data-i18n="out_enter">请输入搜索关键词…</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div id="resolution-data" class="hidden">
+  <div class="lang-content" data-lang="es">
+    <h3>漏洞利用步骤</h3>
+    <ol>
+      <li>页面加载了 <strong>jQuery 1.6.1</strong>（2011年），存在多个 XSS 相关 CVE。</li>
+      <li>该组件使用 <code>$.html()</code>，并且将 <code>q</code> 注入到 JS 脚本中而未做安全转义。</li>
+      <li>服务器设置了一个存在漏洞的 Cookie（<code>legacy_debug</code>），其中包含实验 flag 且未设置 <code>HttpOnly</code>。</li>
+      <li><strong>简单/中等模式</strong> 的攻击载荷（HTML XSS）：</li>
+    </ol>
+    <pre>&lt;img src=x onerror=alert(document.cookie)&gt;</pre>
+    <ol start="5">
+      <li><strong>困难模式</strong> 的攻击载荷（突破 JS 字符串，无需 HTML 标签）：</li>
+    </ol>
+    <pre>';alert(document.cookie);//</pre>
+    <ol start="6">
+      <li>也可通过 URL 触发：</li>
+    </ol>
+    <pre>/outdated/search?q=%27%3Balert(document.cookie)%3B%2F%2F</pre>
+    <ol start="7">
+      <li>弹出的警告框中将显示 Cookie <code>legacy_debug</code>，其内容包含 <code>flag=HL{0u7d473d_c0mp0n3n7_rc3}</code>。</li>
+      <li>相关 CVE：<code>CVE-2011-4969</code>、<code>CVE-2015-9251</code>、<code>CVE-2019-11358</code></li>
+    </ol>
+    <h3>工具</h3>
+    <div><span class="tools-badge">浏览器</span> <span class="tools-badge">Burp Suite</span></div>
+  </div>
+  <div class="lang-content" data-lang="en" style="display:none">
+    <h3>漏洞利用步骤</h3>
+    <ol>
+      <li>页面加载了 <strong>jQuery 1.6.1</strong>（2011年），存在多个 XSS 相关 CVE。</li>
+      <li>该组件使用 <code>$.html()</code>，并且将 <code>q</code> 注入到 JS 字符串中而未做安全转义。</li>
+      <li>服务器设置了一个存在漏洞的 Cookie（<code>legacy_debug</code>），其中包含实验 flag 且未设置 <code>HttpOnly</code>。</li>
+      <li><strong>简单/中等模式</strong> 的攻击载荷（HTML XSS）：</li>
+    </ol>
+    <pre>&lt;img src=x onerror=alert(document.cookie)&gt;</pre>
+    <ol start="5">
+      <li><strong>困难模式</strong> 的攻击载荷（突破 JS 字符串，无需 HTML 标签）：</li>
+    </ol>
+    <pre>';alert(document.cookie);//</pre>
+    <ol start="6">
+      <li>也可通过 URL 触发：</li>
+    </ol>
+    <pre>/outdated/search?q=%27%3Balert(document.cookie)%3B%2F%2F</pre>
+    <ol start="7">
+      <li>弹出的警告框中将显示 Cookie <code>legacy_debug</code>，其内容包含 <code>flag=HL{0u7d473d_c0mp0n3n7_rc3}</code>。</li>
+      <li>相关 CVE：<code>CVE-2011-4969</code>、<code>CVE-2015-9251</code>、<code>CVE-2019-11358</code></li>
+    </ol>
+    <h3>工具</h3>
+    <div><span class="tools-badge">浏览器</span> <span class="tools-badge">Burp Suite</span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-1.6.1.min.js"></script>
+<script>
+  var initialQuery = "{{ query | safe }}";
+  if (initialQuery) {
+    $('#search-result').html('搜索结果：<strong>' + initialQuery + '</strong>');
+  }
+  $('#search-btn').click(function() {
+    var q = $('#search-input').val();
+    $('#search-result').html('搜索结果：<strong>' + q + '</strong>');
+    window.location.href = '/outdated/search?q=' + encodeURIComponent(q);
+  });
+</script>
+{% endblock %}

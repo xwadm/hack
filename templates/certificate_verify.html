@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}验证证书 - HackLabs{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto w-full">
+  <div class="hl-card">
+    <div class="text-xs uppercase tracking-widest mb-3" style="color:var(--hl-primary)">HackLabs 证书注册中心</div>
+    <h1 class="text-xl font-bold text-white mb-4">证书验证</h1>
+
+    <form method="GET" action="/certificate/verify" class="flex gap-2 flex-wrap mb-5">
+      <input name="code" value="{{ code }}" class="hl-input font-mono text-xs flex-1 min-w-[240px]" placeholder="HL-CERT-XXXXXXXXXXXX" maxlength="240" autocomplete="off">
+      <button type="submit" class="lab-complete-btn" style="height:36px">
+        <i class="ph ph-magnifying-glass"></i>
+        <span>验证</span>
+      </button>
+    </form>
+
+    {% if status == 'valid' and cert %}
+    <div class="reward-card">
+      <div class="reward-card-title">有效的证书</div>
+      <div class="mt-2 text-sm text-gray-200">用户： <span class="font-semibold">{{ cert.account_username }}</span></div>
+      <div class="text-sm text-gray-300">代码： <span class="font-mono">{{ cert.cert_code }}</span></div>
+      <div class="text-sm text-gray-400">颁发日期： {{ cert.issued_at }}</div>
+    </div>
+    {% elif status == 'invalid_format' %}
+    <div class="alert-error text-sm">格式无效。请复制完整的 HackLabs 证书代码。</div>
+    {% elif status == 'invalid_signature' %}
+    <div class="alert-error text-sm">代码无效：加密签名与 HackLabs 颁发的证书不匹配。</div>
+    {% elif status == 'not_found' %}
+    <div class="alert-error text-sm">未在此 HackLabs 本地实例中找到该旧版代码。</div>
+    {% elif status == 'empty' %}
+    <div class="alert-error text-sm">请输入要验证的代码。</div>
+    {% else %}
+    <div class="text-sm text-gray-500">输入证书代码以验证其真实性。已签名的证书可在任何 HackLabs 安装中离线验证。</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

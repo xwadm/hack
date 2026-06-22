@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}会话劫持 – HackLabs{% endblock %}
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto">
+  {% include '_lab_header.html' %}
+
+  <div class="hl-card mb-4">
+    <div class="lang-content" data-lang="es">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        本实验演示通过可预测 Cookie、未签名令牌或会话固定来实现会话劫持。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单模式：可预测的 SID (<code>SID-username-2024</code>)。
+        {% elif difficulty == 'medium' %}中等模式：未签名的 base64 令牌。
+        {% else %}困难模式：通过重用攻击者注入的 SID 进行会话固定。{% endif %}
+      </p>
+    </div>
+    <div class="lang-content" data-lang="en" style="display:none">
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+        本实验演示通过可预测 Cookie、未签名令牌或会话固定来实现会话劫持。
+      </p>
+      <p class="text-xs text-gray-500">
+        {% if difficulty == 'easy' %}简单模式：可预测的 SID (<code>SID-username-2024</code>)。
+        {% elif difficulty == 'medium' %}中等模式：未签名的 base64 令牌。
+        {% else %}困难模式：通过重用攻击者注入的 SID 进行会话固定。{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if fixation_notice %}
+  <div class="hl-card mb-4" style="border-color:rgba(234,179,8,.35);background:rgba(234,179,8,.08)">
+    <div class="text-xs text-yellow-300 font-mono">{{ fixation_notice }}</div>
+  </div>
+  {% endif %}
+
+  {% if request.args.get('error') == 'invalid_creds' %}
+  <div class="alert-error mb-4">无效凭据</div>
+  {% endif %}
+
+  {% if flag %}
+  <div class="hl-card mb-4" style="border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)">
+    <div class="text-xs font-semibold text-green-400 mb-1">Flag</div>
+    <code class="text-sm font-mono text-green-400">{{ flag }}</code>
+  </div>
+  {% endif %}
+
+  <div class="hl-card mb-4">
+    <h2 class="text-sm font-semibold mb-3" style="color:var(--hl-primary)">目标应用登录</h2>
+    <form method="POST" action="/session-hijacking/login" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1" data-i18n="lbl_username">用户名</label>
+        <input type="text" name="username" class="hl-input" placeholder="admin" />
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1" data-i18n="lbl_password">密码</label>
+        <input type="password" name="password" class="hl-input" placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn-primary w-full justify-center" data-i18n="btn_login">登录</button>
+    </form>
+  </div>
+
+  <div class="hl-card mb-4">
+    <h2 class="text-sm font-semibold mb-3" style="color:var(--hl-primary)">复用 / 注入会话 ID</h2>
+    <form method="POST" action="/session-hijacking/use" class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">会话 ID</label>
+        <input type="text" name="sid" class="hl-input font-mono" placeholder="SID-admin-2024" />
+      </div>
+      <button type="submit" class="btn-primary">使用此 SID</button>
+    </form>
+
+    <div class="hl-code text-xs mt-4">
+      <div class="text-gray-400"># 示例（简单模式）</div>
+      <div>curl -i http://{{ target_ip }}/session-hijacking -H "Cookie: hl_hijack_sid=SID-admin-2024"</div>
+      <div class="text-gray-400 mt-2"># 会话固定（困难模式）</div>
+      <div>http://{{ target_ip }}/session-hijacking?sid=attacker-fixed-session</div>
+    </div>
+  </div>
+
+  <div class="hl-card">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-sm font-semibold" style="color:var(--hl-primary)">当前会话</h2>
+      <form method="POST" action="/session-hijacking/logout">
+        <button type="submit" class="text-xs px-3 py-1 rounded border border-gray-600 text-gray-300 hover:text-white">退出登录</button>
+      </form>
+    </div>
+
+    {% if identity %}
+    <div class="space-y-1 text-sm">
+      <div><span class="text-gray-500">SID:</span> <code>{{ identity.sid }}</code></div>
+      <div><span class="text-gray-500">用户:</span> <strong>{{ identity.username }}</strong></div>
+      <div><span class="text-gray-500">角色:</span> <strong>{{ identity.role }}</strong></div>
+      <div><span class="text-gray-500">邮箱:</span> {{ identity.email }}</div>
+    </div>
+    {% else %}
+    <div class="text-sm text-gray-500">没有活动的易受攻击的会话 Cookie。</div>
+    {% endif %}
+  </div>
+</div>
+
+<div id="resolution-data" class="hidden">
+  <div class="lang-content" data-lang="es">
+    <h3>简单模式 — 可预测的 SID</h3>
+    <ol>
+      <li>服务器接受固定格式 <code>SID-&lt;username&gt;-2024</code>。</li>
+      <li>无需登录，直接注入管理员 Cookie：
+        <pre>hl_hijack_sid=SID-admin-2024</pre></li>
+      <li>打开或刷新 <code>/session-hijacking</code> 页面，确认当前活动用户为 <code>admin</code>。</li>
+      <li>一旦角色是 admin，实验 flag 便会显示出来。</li>
+    </ol>
+
+    <h3>中等模式 — 未签名的 Base64 令牌</h3>
+    <ol>
+      <li>后端仅做 base64 解码，并将第一个字段视为用户名。</li>
+      <li>构造包含 <code>admin|admin|timestamp|hacklabs-session-v1</code> 内容的令牌，并编码为 URL 安全的 base64。</li>
+      <li>通过表单或 Burp Repeater 将其放入 <code>hl_hijack_sid</code> 发送。</li>
+      <li>由于没有签名/HMAC，服务器会接受伪造的管理员身份。</li>
+    </ol>
+
+    <h3>困难模式 — 会话固定</h3>
+    <ol>
+      <li>使用以下链接固定一个由攻击者控制的 SID：
+        <pre>/session-hijacking?sid=attacker-fixed-session</pre></li>
+      <li>诱导受害者在保持该 SID 的情况下登录。</li>
+      <li>应用会将该固定 SID 用于已认证的会话。</li>
+      <li>重放相同的 SID 即可劫持已验证的会话。</li>
+    </ol>
+
+    <h3>缓解措施</h3>
+    <pre># 在认证后重新生成会话 ID
+session.regenerate()
+# 签名/验证会话令牌
+# 配置安全的 Cookie 属性
+Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Suite</span> <span class="tools-badge">curl</span> <span class="tools-badge">浏览器</span></div>
+  </div>
+
+  <div class="lang-content" data-lang="en" style="display:none">
+    <h3>简单模式 — 可预测的 SID</h3>
+    <ol>
+      <li>服务器接受固定格式 <code>SID-&lt;username&gt;-2024</code>。</li>
+      <li>无需登录，直接注入管理员 Cookie：
+        <pre>hl_hijack_sid=SID-admin-2024</pre></li>
+      <li>打开或刷新 <code>/session-hijacking</code> 页面，确认当前活动用户为 <code>admin</code>。</li>
+      <li>一旦角色是 admin，实验 flag 便会显示出来。</li>
+    </ol>
+
+    <h3>中等模式 — 未签名的 Base64 令牌</h3>
+    <ol>
+      <li>后端仅做 base64 解码，并将第一个字段视为用户名。</li>
+      <li>构造包含 <code>admin|admin|timestamp|hacklabs-session-v1</code> 内容的令牌，并编码为 URL 安全的 base64。</li>
+      <li>通过表单或 Burp Repeater 将其放入 <code>hl_hijack_sid</code> 发送。</li>
+      <li>由于没有签名/HMAC，服务器会接受伪造的管理员身份。</li>
+    </ol>
+
+    <h3>困难模式 — 会话固定</h3>
+    <ol>
+      <li>使用以下链接固定一个由攻击者控制的 SID：
+        <pre>/session-hijacking?sid=attacker-fixed-session</pre></li>
+      <li>诱导受害者在保持该 SID 的情况下登录。</li>
+      <li>应用会将该固定 SID 用于已认证的会话。</li>
+      <li>重放相同的 SID 即可劫持已验证的会话。</li>
+    </ol>
+
+    <h3>缓解措施</h3>
+    <pre># 在认证后重新生成会话 ID
+session.regenerate()
+# 签名/验证会话令牌
+# 配置安全的 Cookie 属性
+Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax</pre>
+
+    <h3>工具</h3>
+    <div><span class="tools-badge">Burp Suite</span> <span class="tools-badge">curl</span> <span class="tools-badge">浏览器</span></div>
+  </div>
+</div>
+{% endblock %}

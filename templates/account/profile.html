@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}个人资料 – HackLabs{% endblock %}
+{% block content %}
+<div class="p-6 max-w-5xl mx-auto w-full">
+
+  <div class="flex items-start justify-between gap-4 mb-8 flex-wrap">
+    <div class="flex items-center gap-4 min-w-0">
+      <div class="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+           style="background:var(--hl-primary)">
+        <i class="ph ph-user text-2xl" style="color:var(--hl-on-primary)"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-gray-900 dark:text-white font-display">个人资料</h1>
+        {% if is_lab_user %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          系统用户
+          <span class="ml-1 px-1.5 py-0.5 rounded text-xs font-semibold" style="background:#1a1a2e;color:var(--hl-primary);border:1px solid var(--hl-primary)">{{ user['role'] }}</span>
+        </p>
+        {% else %}
+        <p class="text-sm text-gray-500 dark:text-gray-400">更新你的账户信息</p>
+        {% endif %}
+      </div>
+    </div>
+    {% if not is_lab_user and special_rank %}
+    <div class="flex items-center pt-1">
+      <span class="reward-chip reward-chip--gold"><i class="ph ph-crown text-xs"></i>{{ special_rank }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if success %}
+  <div class="alert-success mb-4 text-sm">{{ success }}</div>
+  {% endif %}
+  {% if error %}
+  <div class="alert-error mb-4 text-sm">{{ error }}</div>
+  {% endif %}
+
+  {% if is_lab_user %}
+  <!-- 实验用户：显示完整敏感数据，只读 -->
+  <div class="hl-card mb-4">
+    <div class="text-xs font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style="color:var(--hl-primary)">
+      <i class="ph ph-warning text-sm"></i> 用户敏感信息
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {% set fields = [
+        ('username',          '用户名',           'ph-user'),
+        ('email',             '邮箱',             'ph-envelope'),
+        ('role',              '角色',               'ph-shield'),
+        ('password_plain',    '密码（明文）','ph-lock-open'),
+        ('password_md5',      'MD5哈希',          'ph-key'),
+        ('phone',             '电话',          'ph-phone'),
+        ('address',           '地址',         'ph-map-pin'),
+        ('credit_card',       '信用卡','ph-credit-card'),
+        ('ssn',               'SSN',               'ph-identification-card'),
+        ('security_question', '安全问题','ph-question'),
+        ('security_answer',   '安全问题答案','ph-chat-text'),
+      ] %}
+      {% for key, label, icon in fields %}
+      <div class="bg-gray-50 dark:bg-dark-900 rounded-lg p-3">
+        <div class="text-xs text-gray-400 mb-1 flex items-center gap-1">
+          <i class="ph {{ icon }} text-xs" style="color:var(--hl-primary)"></i> {{ label }}
+        </div>
+        <div class="font-mono text-sm text-gray-800 dark:text-gray-200 break-all">{{ user[key] or '—' }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="text-xs text-gray-500 dark:text-gray-600 text-center">
+    <i class="ph ph-lock-simple text-xs"></i> 系统用户的密码无法修改。
+  </div>
+
+  {% else %}
+  <!-- 平台账户用户：可编辑表单 -->
+  <div class="hl-card">
+    <form method="POST" action="/account/profile" class="space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">用户名</label>
+          <input type="text" name="username" required value="{{ user['username'] }}"
+                 class="hl-input" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">邮箱</label>
+          <input type="email" name="email" required value="{{ user['email'] }}"
+                 class="hl-input" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">证书上的名称</label>
+        <input type="text" name="certificate_name" maxlength="80" value="{{ user['certificate_name'] or '' }}"
+               class="hl-input" placeholder="留空将使用你的用户名" />
+        <p class="mt-2 text-xs text-gray-400">完成 100% 实验后，此名称将显示在你的结业证书上。</p>
+      </div>
+
+      <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+        <p class="text-xs text-gray-400 mb-3">留空则保持当前密码不变</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">新密码</label>
+            <input type="password" name="password"
+                   class="hl-input" placeholder="至少6个字符" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium">确认密码</label>
+            <input type="password" name="confirm"
+                   class="hl-input" placeholder="••••••••" />
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary px-8">
+        <i class="ph ph-floppy-disk text-sm"></i> 保存更改
+      </button>
+    </form>
+  </div>
+
+  <!-- 危险区域 – 仅平台账户用户可见 -->
+  <div class="hl-card mt-6 border border-red-800/40">
+    <div class="text-xs font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style="color:#f87171">
+      <i class="ph ph-warning-octagon text-sm"></i> 危险区域
+    </div>
+    <p class="text-xs text-gray-400 mb-4">删除账户是永久性的。所有已记录的实验进度都将丢失。</p>
+    <button type="button" onclick="confirmDelete()"
+            class="rounded-lg px-5 py-2 text-sm font-semibold transition-all"
+            style="background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.4)">
+      <i class="ph ph-trash text-sm"></i> 删除我的账户
+    </button>
+    <form id="delete-form" method="POST" action="/account/delete" class="hidden"></form>
+  </div>
+
+  {% endif %}
+</div>
+
+<!-- 账户删除确认弹窗 -->
+<div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,.75);backdrop-filter:blur(4px)">
+  <div class="hl-card max-w-sm w-full mx-4" style="border:1px solid rgba(239,68,68,.4)">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(239,68,68,.15)">
+        <i class="ph ph-warning-octagon text-xl" style="color:#f87171"></i>
+      </div>
+      <div>
+        <h3 class="font-bold text-gray-900 dark:text-white text-sm">删除账户</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可撤销</p>
+      </div>
+    </div>
+    <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
+      将永久删除你的账户以及<strong>所有实验进度</strong>。你将无法恢复。
+    </p>
+    <div class="flex gap-3 justify-end">
+      <button type="button" onclick="closeDeleteModal()"
+              class="rounded-lg px-4 py-2 text-sm font-medium transition-all"
+              style="background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.15)">
+        取消
+      </button>
+      <button type="button" onclick="document.getElementById('delete-form').submit()"
+              class="rounded-lg px-4 py-2 text-sm font-semibold transition-all"
+              style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.5)">
+        <i class="ph ph-trash text-sm"></i> 是的，删除
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete() {
+  const modal = document.getElementById('delete-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+function closeDeleteModal() {
+  const modal = document.getElementById('delete-modal');
+  modal.classList.remove('flex');
+  modal.classList.add('hidden');
+}
+document.getElementById('delete-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+</script>
+
+</div>
+{% endblock %}
